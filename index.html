@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>HARMONY · 모바일 공연 순서</title>
+  <style>
+    :root{--fg:#fff;--bg:#0a0b1a;--muted:rgba(255,255,255,.7);--line:rgba(255,255,255,.18);--accent:#9ecbff;}
+    *{box-sizing:border-box}
+    html,body{
+      height:100%;
+      margin:0;
+      background:var(--bg);
+      color:var(--fg);
+      font-family:Georgia,'Times New Roman',Times,serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Open Sans','Helvetica Neue',sans-serif,Pretendard,Apple SD Gothic Neo;
+      overflow-x:hidden;
+    }
+    body.intro-active{overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;}
+    .app{min-height:100%;position:relative;overflow:hidden}
+    .content{position:relative;z-index:2;max-width:520px;margin:0 auto;padding:0 16px 56px}
+    body.intro-active .content{padding:0;margin:0;max-width:none;}
+    .bg{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(to bottom,rgba(11,12,34,.86),rgba(9,10,24,.92))}
+    .starfield span{position:absolute;border-radius:999px;background:#fff;width:2px;height:2px;box-shadow:0 0 10px rgba(255,255,255,.85);animation:twinkle 5s ease-in-out infinite}
+    @keyframes twinkle{0%{opacity:.4;transform:scale(1)}50%{opacity:1;transform:scale(1.2)}100%{opacity:.5;transform:scale(1)}}
+    #intro.hero{position:relative;height:100dvh;min-height:100vh;margin:0;padding:0}
+    #intro.hero .bgvid{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+    #intro.hero .shade{position:fixed;inset:0;z-index:0;background:linear-gradient(to bottom,rgba(0,0,0,.10),rgba(0,0,0,.55) 55%,rgba(0,0,0,.85))}
+    #intro.hero .overlay{position:relative;z-index:1;min-height:100dvh;display:flex;flex-direction:column;justify-content:flex-end;padding:48px 16px 120px;text-align:center}
+    #intro.hero h1{font-size:34px;margin:0 0 6px;letter-spacing:.02em}
+    #intro.hero p{margin:0 0 16px;opacity:.9;font-size:13px}
+    #intro.hero .btn{width:100%;margin:0 auto;padding:13px 16px;border-radius:16px;background:rgba(255,255,255,.14);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);font-weight:700;color:#fff;cursor:pointer}
+    body:not(.intro-reveal) #intro.hero .overlay [data-fade]{opacity:0;visibility:hidden;transform:translateY(10px) scale(.98)}
+    body.intro-reveal #intro.hero .overlay [data-fade]{animation:fadeUp 1s ease-out forwards;visibility:visible}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+    .view{display:none}.view.active{display:block}
+    .section-header{margin:18px 0 8px}
+    .divider{height:1px;background:var(--line)}
+    .flat-list{margin:2px 0 0}
+    .item{display:flex;gap:12px;padding:14px 2px;align-items:flex-start}
+    .item+.item{border-top:1px solid var(--line)}
+    .no{font-weight:900;width:42px;text-align:center;opacity:.95;font-size:30px;display:flex;justify-content:center;align-items:center;}
+    .title{font-weight:800;cursor:pointer;line-height:1.25;font-size:18px}
+    .title:active{transform:scale(.98)}
+    .artists{margin-top:6px;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+    .flex1{flex:1;min-width:0}
+    .hint{font-size:11px;opacity:.7;text-align:center;margin-top:24px}
+    .detail-head{display:flex;align-items:center;gap:10px;padding:12px 0 8px}
+    .back{border:1px solid var(--line);background:transparent;padding:8px 10px;border-radius:12px;color:#fff;cursor:pointer}
+    .detail-title{font-weight:800}
+    .detail-body{padding:12px 2px}
+    .media{position:relative;margin-top:8px;border-radius:10px;overflow:hidden;background:#000;}
+    .media video,.media iframe,.media img{
+      width:100%;
+      height:220px;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      object-fit:contain;
+    }
+    .media iframe{aspect-ratio:16/9;border:0}
+    .media video{aspect-ratio:16/9}
+    .pager{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+    .pager button{border:1px solid var(--line);background:transparent;color:#fff;padding:6px 10px;border-radius:10px;cursor:pointer}
+    .dots{display:flex;gap:6px;align-items:center}
+    .dot{width:6px;height:6px;border-radius:999px;background:rgba(255,255,255,.25)}
+    .dot.active{background:#fff}
+    #detailDesc{font-size:14px;line-height:1.5;margin-top:10px;white-space:pre-wrap;word-break:keep-all}
+    #secret{display:none;margin-top:14px;padding:12px 2px;border-top:1px solid var(--line)}
+    #secret.revealed{display:block;animation:secretPulse 1.2s ease-out 0s 2}
+    .secret-title{font-weight:900;color:var(--accent);cursor:pointer;font-size:18px}
+    .secret-title:active{transform:scale(.98)}
+    .secret-sub{font-size:13px;color:var(--muted);margin-top:4px}
+    @keyframes secretPulse{0%{text-shadow:0 0 0 rgba(158,203,255,0)}50%{text-shadow:0 0 14px rgba(158,203,255,.7)}100%{text-shadow:0 0 0 rgba(158,203,255,0)}}
+    body.minimal .starfield{opacity:.35}
+  </style>
+</head>
+<body class="intro-active">
+  <div class="app">
+    <div class="bg"><div class="starfield"></div></div>
+    <div class="content">
+      <section id="intro" class="hero view active">
+        <video id="bgvid" class="bgvid" muted playsinline autoplay loop>
+          <source src="intro.mp4" type="video/mp4" />
+        </video>
+        <div class="shade"></div>
+        <div class="overlay">
+          <h1 data-fade="title">HARMONY</h1>
+          <p data-fade="subtitle">Yuki & Shinyeong Graduate Concert · 2025/12/2 (Tue) 19:30</p>
+          <button class="btn" data-fade="button" id="go">공연 순서 보기</button>
+        </div>
+      </section>
+
+      <section id="program" class="view" aria-label="프로그램 목록">
+        <div style="text-align:center;margin:18px 0 10px;">
+          <div style="font-size:22px;font-weight:800;letter-spacing:.02em">HARMONY</div>
+          <div style="font-size:12px;opacity:.85;margin-top:4px">Yuki &amp; Shinyeong Graduate Concert · 2025/12/2 (Tue) 19:30</div>
+        </div>
+        <div class="section-header">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="letter-spacing:.24em;font-size:12px;opacity:.8;text-transform:uppercase">Program</div>
+            <div style="font-size:11px;opacity:.7">7 tracks</div>
+          </div>
+          <div class="divider"></div>
+        </div>
+
+        <div id="list" class="flat-list"></div>
+
+        <div id="secret">
+          <div class="secret-title" id="openSecret" role="button" tabindex="0">SECRET · 감사 인사</div>
+          <div class="secret-sub">마지막에 전하는 짧은 인사 영상/사진</div>
+        </div>
+
+        <p class="hint">© 2025 HARMONY · Yuki & Shinyeong</p>
+      </section>
+
+      <section id="detail" class="view" aria-label="곡 소개 페이지">
+        <div class="detail-head">
+          <button class="back" id="back">&larr; 목록으로</button>
+          <div id="detailTitle" class="detail-title">Track</div>
+        </div>
+
+        <div class="detail-body">
+          <div id="detailMeta" style="font-size:12px;opacity:.85;margin-bottom:8px;"></div>
+          <div class="media" id="detailMedia">
+            <div style="font-size:12px;opacity:.75;padding:16px;text-align:center;">영상/사진을 연결하세요</div>
+          </div>
+          <div class="pager" id="pager" style="display:none;">
+            <button id="prev">&larr; 이전</button>
+            <div class="dots" id="dots"></div>
+            <button id="next">다음 &rarr;</button>
+          </div>
+          <div id="detailDesc"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // 인트로 글자 페이드인
+    const REVEAL_DELAY_MS = 7000;
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => document.body.classList.add('intro-reveal'), REVEAL_DELAY_MS);
+    });
+    const bgvid = document.getElementById('bgvid');
+    if (bgvid) {
+      const onPlay = () => {
+        setTimeout(() => document.body.classList.add('intro-reveal'), 7000);
+        bgvid.removeEventListener('play', onPlay);
+      };
+      bgvid.addEventListener('play', onPlay);
+    }
+
+    // 뷰 전환
+    const views = {
+      intro: document.getElementById('intro'),
+      program: document.getElementById('program'),
+      detail: document.getElementById('detail')
+    };
+    function show(id){
+      Object.values(views).forEach(v => v.classList.remove('active'));
+      views[id].classList.add('active');
+      if(id === 'program'){
+        document.body.classList.add('minimal');
+        window.scrollTo({top:0, behavior:'smooth'});
+      }
+    }
+    document.getElementById('go').addEventListener('click', () => {
+      document.body.classList.remove('intro-active');
+      show('program');
+    });
+
+    // 미디어 판별
+    function toArray(x){ return !x?[]:(Array.isArray(x)?x:[x]); }
+
+    function ytIdFrom(urlStr){
+      try{
+        const s = String(urlStr).trim();
+        const mShorts = s.match(/youtube\.com\/shorts\/([A-Za-z0-9_\-]+)/);
+        if(mShorts) return mShorts[1];
+        const u = new URL(s);
+        const host = u.hostname.replace(/^www\./,'');
+        if(host.includes('youtu.be')){ return u.pathname.slice(1) || ''; }
+        if(host.includes('youtube.com') || host.includes('m.youtube.com')){ return u.searchParams.get('v') || ''; }
+      }catch(e){}
+      return '';
+    }
+    function mediaType(u){
+      const s = String(u).trim();
+      if(!s) return 'unknown';
+      if(ytIdFrom(s)) return 'youtube';
+      const base = s.split('?')[0].toLowerCase();
+      if(base.endsWith('.mp4')) return 'video';
+      if(base.endsWith('.jpg')||base.endsWith('.jpeg')||base.endsWith('.png')||base.endsWith('.webp')||base.endsWith('.gif')) return 'image';
+      return 'unknown';
+    }
+    function ytEmbed(u){
+      const id = ytIdFrom(u);
+      return id ? `https://www.youtube-nocookie.com/embed/${id}` : '';
+    }
+    function renderOne(u){
+      u = String(u).trim();
+      const t = mediaType(u);
+      if(t === 'youtube'){
+        const src = ytEmbed(u);
+        if(!src) return `<div style="padding:16px;text-align:center;font-size:12px;opacity:.75;">유튜브 링크를 확인하세요.</div>`;
+        return `<iframe src="${src}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+      }
+      if(t === 'video') return `<video src="${u}" controls playsinline></video>`;
+      if(t === 'image') return `<img src="${u}" alt="">`;
+      return `<div style="padding:16px; text-align:center; font-size:12px; opacity:.75;">알 수 없는 미디어 형식입니다.</div>`;
+    }
+
+    // 데이터
+    const list = document.getElementById('list');
+    const SECRET = document.getElementById('secret');
+
+    const tracks = [
+      {
+        no: 1,
+        title: '坂道のアポロン (언덕길의 아포론)',
+        artists: ``,
+        desc: `이 곡은 坂道のアポロン 이라고 하는 애니에서 주인공이 드럼 친구와 함께 연주하는 곡입니다.
+구성은 My Favorite Things, Someday My Prince Will Come, Moanin' 총 3곡으로 유명한 재즈 곡들로 이루어져 있습니다.
+주인공이 재즈라는 음악을 시작하게 되면서의 과정들이 너무 좋아서 이 곡을 선택하게 되었습니다. 
+
+Sessions
+piano  허신영
+drums 유시원`,
+        media: ['1.mp4']
+      },
+      {
+        no: 2,
+        title: 'I will wait for you',
+        artists: 'Yuki',
+        desc: `시간이 흘러도 변치 않는 마음을 노래한 'I Will Wait for You'는, 기다림 속에서 피어나는 사랑과 믿음을 섬세하게 담아낸 곡입니다.
+잔잔한 피아노 선율 위로 따뜻한 멜로디가 흐르며, 기다림이 결코 헛되지 않음을 노래합니다.
+이 곡은 단순한 ‘기다림’이 아닌, 끝까지 신뢰하고 바라보는 마음의 깊이를 표현합니다.
+감성적인 보컬과 섬세한 연주가 어우러져, 관객들에게 조용하지만 진한 울림을 전할 것입니다.
+
+Sessions
+vocal-후지타유키
+piano-허신영
+bass-신우현
+Drums-유시원`,
+        media: ['2.jpg']
+      },
+      {
+        no: 3,
+        title: 'Samba de Uma Nota Só (One Note Samba)',
+        artists: 'Yuki',
+        desc: `브라질 보사노바의 대표 작곡가 안토니우 카를루스 조빙의 작품.
+제목의 Samba de Uma Nota Só는 ‘한 음의 삼바’를 뜻합니다.
+이 곡은 멜로디의 대부분이 단 한 음으로 이루어져 있지만, 리듬과 화성의 세련된 변화 속에서 다양한 색채를 만들어냅니다.
+단순하면서 보사노바 특유의 여유와 재치, 그리고 음악적 깊이를 즐겨보세요.
+
+sessions
+vocal-후지타유키
+piano-허신영
+flute-김윤하
+guitar-김상훈
+bass-신우현
+Drums-유시원`,
+        media: ['3.mp4']
+      },
+      {
+        no: 4,
+        title: '백수가 좋아',
+        artists: 'Yuki, Jina',
+        desc: `작사, 작곡한 후지타유키가 처음으로 만든 힐링 보사노바 듀엣 곡입니다. 
+일상 속에서 바쁘게 살아가다 보면 자꾸 쉬고 싶고 아무것도 안하고 싶어지는 현실.
+하지만 우리는 그런 바쁨조차도 너무나도 감사하고 행복한 일들일 수도 있다.
+실제 백수 경험에서 나온 후지타유키의 유일무이한 감성이 담긴 '백수가 좋아' 는 공감과 동시에 삶의 가치를 다시한번 생각하게 될 것입니다.
+
+sessions
+vocal-후지타유키,김지나
+piano-김윤하
+guitar-김상훈
+percussion-유시원, 오희찬`,
+        media: ['4.jpg']
+      },
+      {
+        no: 5,
+        title: 'Dominant',
+        artists: 'Jina',
+        desc: `'Dominant'는 음악에서 긴장과 해소를 만들어내는 핵심 화성인 도미넌트(Dominant)에서 영감을 받은 곡입니다.
+강하게 끌리지만 끝내 벗어나지 못하는 감정을 도미넌트의 불안정한 울림처럼 표현했습니다.
+작곡은 해본 적이 별로 없어서 어떻게 해야 할지 망설이는 와중 친구가 도움을 많이 주어서 저에게도 의미가 깊은 곡입니다.
+함께 즐겨주시길 바랍니다.
+
+Sessions 
+Vorcal-김지나
+piano-허신영
+flute-김윤하
+guitar-류원우
+bass-신우현
+Drums-오희찬`,
+        media: ['5.jpg']
+      },
+      {
+        no: 6,
+        title: 'Subtitle',
+        artists: 'Taehong',
+        desc: `일본 드라마 'silent'의 주제가로 많은 사랑을 받은 
+'Subtitle'은, 말로 다 전할 수 없는 마음을 ‘자막(subtitle)’에 빗대어 표현한 곡입니다.
+담담한 멜로디 속에 담긴 따뜻한 위로와 진심 어린 가사가,
+조용히 마음속 깊은 곳을 울립니다.
+
+사랑하는 사람에게 직접 닿지 못하는 마음,
+그럼에도 불구하고 전하고 싶은 한마디의 온기를
+섬세한 사운드와 보컬로 풀어낸 곡입니다.
+
+Sessions 
+Vorcal-박태홍
+piano-김윤하
+keybord-허신영
+guitar-김상훈
+bass-승재훈
+Drums-오희찬`,
+        media: ['6.jpg']
+      },
+      {
+        no: 7,
+        title: 'Fly-day Chinatown',
+        artists: 'Yuki',
+        desc: `금요일 밤 화려한 차이나타운 속에서 느껴지는 설렘과 쓸쓸함을 담은 시티팝 명곡입니다.
+‘Flyday’는 일상의 해방을 ‘Chinatown’은 낯선 도시의 매혹을 상징합니다. 
+부드러운 리듬 속에서 재즈와 시티팝을 느끼며 졸업을 앞둔 저희의 마음과 도시의 밤을 함께 느껴보세요.
+
+Sessions
+Vorcal-후지타유키
+Keyboard-1,허신영 2,김윤하
+Guitar-김상훈,류원우
+Bass-승재훈
+Drums-오희찬
+Chorus-강우현, 김지나, 엄예찬`,
+        media: ['7.jpg']
+      }
+    ];
+
+    const SECRET_MEDIA = ['secret.mp4'];
+
+    // 목록 렌더링
+    tracks.forEach(t => {
+      const row = document.createElement('div');
+      row.className = 'item';
+      row.innerHTML = `
+        <div class="no">${String(t.no).padStart(2,'0')}</div>
+        <div class="flex1">
+          <div class="title" role="button" tabindex="0" data-no="${t.no}">${t.title}</div>
+          <div class="artists">${t.artists}</div>
+        </div>`;
+      list.appendChild(row);
+    });
+
+    // 디테일 UI
+    const detailTitle = document.getElementById('detailTitle');
+    const detailMeta  = document.getElementById('detailMeta');
+    const detailDesc  = document.getElementById('detailDesc');
+    const detailMedia = document.getElementById('detailMedia');
+    const pager       = document.getElementById('pager');
+    const dotsWrap    = document.getElementById('dots');
+    const prevBtn     = document.getElementById('prev');
+    const nextBtn     = document.getElementById('next');
+    let currentIndex  = 0;
+    let currentMedias = [];
+
+    function updatePager(){
+      dotsWrap.innerHTML = '';
+      currentMedias.forEach((_, i) => {
+        const d = document.createElement('div');
+        d.className = 'dot' + (i === currentIndex ? ' active' : '');
+        d.addEventListener('click', () => { currentIndex = i; updateMediaView(); });
+        dotsWrap.appendChild(d);
+      });
+      pager.style.display = currentMedias.length > 1 ? 'flex' : 'none';
+    }
+    function updateMediaView(){
+      const url = currentMedias[currentIndex];
+      detailMedia.innerHTML = renderOne(url);
+      updatePager();
+    }
+
+    function openTrack(no){
+      const t = tracks.find(x => x.no === no);
+      if(!t) return;
+
+      detailTitle.textContent = `${String(t.no).padStart(2,'0')} · ${t.title}`;
+      detailMeta.textContent  = t.artists;
+      const norm = String(t.desc || '')
+        .replace(/\r\n/g,'\n')
+        .replace(/\\n/g,'\n');
+      detailDesc.textContent = norm;
+
+      currentMedias = toArray(t.media).filter(Boolean);
+      if(currentMedias.length === 0){
+        detailMedia.innerHTML = `<div style="font-size:12px;opacity:.75;padding:16px;text-align:center;">영상/사진을 연결하세요</div>`;
+        pager.style.display = 'none';
+      }else{
+        currentIndex = 0;
+        updateMediaView();
+      }
+
+      if(no === 7){
+        sessionStorage.setItem('opened7','1');
+      }
+
+      history.pushState({view:'detail', no}, '', `#track-${no}`);
+      show('detail');
+    }
+
+    prevBtn?.addEventListener('click', () => {
+      if(currentMedias.length < 2) return;
+      currentIndex = (currentIndex - 1 + currentMedias.length) % currentMedias.length;
+      updateMediaView();
+    });
+    nextBtn?.addEventListener('click', () => {
+      if(currentMedias.length < 2) return;
+      currentIndex = (currentIndex + 1) % currentMedias.length;
+      updateMediaView();
+    });
+
+    list.addEventListener('click', e => {
+      const title = e.target.closest('.title[data-no]');
+      if(!title) return;
+      openTrack(parseInt(title.dataset.no, 10));
+    });
+    list.addEventListener('keydown', e => {
+      if((e.key === 'Enter' || e.key === ' ') && e.target.matches('.title[data-no]')){
+        e.preventDefault();
+        openTrack(parseInt(e.target.dataset.no, 10));
+      }
+    });
+
+    function openSecret(){
+      detailTitle.textContent = `SECRET · 감사 인사`;
+      detailMeta.textContent  = '';
+      const norm = String('공연에 와주셔서 감사합니다!')
+        .replace(/\r\n/g,'\n')
+        .replace(/\\n/g,'\n');
+      detailDesc.textContent = norm;
+
+      currentMedias = toArray(SECRET_MEDIA).filter(Boolean);
+      if(currentMedias.length === 0){
+        detailMedia.innerHTML =
+          `<div style="font-size:12px;opacity:.75;padding:16px;text-align:center;">감사 영상/사진을 연결하세요</div>`;
+        pager.style.display = 'none';
+      }else{
+        currentIndex = 0;
+        updateMediaView();
+      }
+
+      history.pushState({view:'detail', secret:true}, '', '#secret');
+      show('detail');
+    }
+
+    const openSecretEl = document.getElementById('openSecret');
+    openSecretEl?.addEventListener('click', openSecret);
+    openSecretEl?.addEventListener('keydown', e => {
+      if(e.key === 'Enter' || e.key === ' '){
+        e.preventDefault();
+        openSecret();
+      }
+    });
+
+    // 목록으로 돌아가기 + 시크릿 표시
+    function backToList(){
+      show('program');
+      if(sessionStorage.getItem('opened7') === '1'){
+        const sec = document.getElementById('secret');
+        if(sec){
+          sec.classList.add('revealed');           // 🔹 시크릿 블럭 보이게
+          sec.scrollIntoView({behavior:'smooth',block:'center'});
+        }
+      }
+    }
+
+    // ‘목록으로’ 버튼: 히스토리 한 칸 뒤로
+    document.getElementById('back').addEventListener('click', () => {
+      history.back();
+    });
+
+    // 휴대폰/브라우저 뒤로가기
+    window.addEventListener('popstate', () => {
+      if(views.detail.classList.contains('active')){
+        backToList();
+      }
+    });
+
+    // 별 배경
+    const starfield = document.querySelector('.starfield') || document.createElement('div');
+    if(!starfield.parentNode){
+      starfield.className = 'starfield';
+      document.querySelector('.bg').appendChild(starfield);
+    }
+    for(let i = 0; i < 140; i++){
+      const s = document.createElement('span');
+      s.style.left = Math.random()*100 + '%';
+      s.style.top  = Math.random()*100 + '%';
+      s.style.animationDelay = (Math.random()*2) + 's';
+      starfield.appendChild(s);
+    }
+  </script>
+</body>
+</html>
